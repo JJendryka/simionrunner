@@ -1,0 +1,25 @@
+[project]
+name = "simionrunner"
+version = "0.0.1"
+authors = [
+    {name="Jakub Jendryka", email="jendryka.j@gmail.com"}
+]
+description = "Tool for running multiple simion simulations in parallel"
+readme = "README.md"
+requires-python = ">3.13"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux"
+]
+license = "MIT"
+license-files = ["LICENSE.txt"]
+
+[project.urls]
+Homepage = "https://github.com/JJendryka/simionrunner"
+Issues = "https://github.com/JJendryka/simionrunner/issues"
+
+[build-system]
+requires = ["setuptools >= 77.0.3"]
+build-backend = "setuptools.build_meta"
