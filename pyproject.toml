@@ -1,20 +1,22 @@
 [project]
 name = "simionrunner"
 version = "0.0.1"
-authors = [
-    {name="Jakub Jendryka", email="jendryka.j@gmail.com"}
-]
+authors = [{ name = "Jakub Jendryka", email = "jendryka.j@gmail.com" }]
 description = "Tool for running multiple simion simulations in parallel"
 readme = "README.md"
 requires-python = ">3.13"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: Microsoft :: Windows",
-    "Operating System :: POSIX :: Linux"
+    "Operating System :: POSIX :: Linux",
 ]
 license = "MIT"
 license-files = ["LICENSE.txt"]
+
+dependencies = ["coloredlogs>=15.0"]
+
+[project.scripts]
+simionrunner = "simionrunner.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/JJendryka/simionrunner"
