@@ -13,7 +13,11 @@ classifiers = [
 license = "MIT"
 license-files = ["LICENSE.txt"]
 
-dependencies = ["coloredlogs>=15.0"]
+dependencies = [
+    "coloredlogs>=15.0",
+    "numpy",
+    "matplotlib"
+]
 
 [project.scripts]
 simionrunner = "simionrunner.cli:main"

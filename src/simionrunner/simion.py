@@ -4,6 +4,7 @@ import subprocess
 import threading
 import sys
 import logging
+import signal
 
 logger = logging.getLogger(__name__)
 
@@ -15,17 +16,23 @@ type SimionArgs = dict[str, float]
 class SimionRun:
     def __init__(
         self,
-        work_dir: pathlib.Path,
+        iob_file: pathlib.Path,
+        work_dir: pathlib.Path | None = None,
         quality: int = 0,
         args: SimionArgs = {},
         simion_path: pathlib.Path | None = None,
     ):
         if simion_path is None:
             simion_path = find_simion()
+        if work_dir is None:
+            work_dir = pathlib.Path.cwd()
+
         self.simion_path = simion_path
         self.work_dir = work_dir
         self.quality = quality
         self.args = args
+        self.iob_file = iob_file
+
 
     def run(self) -> int | None:
         cmd = self.prepare_command()
@@ -76,6 +83,9 @@ class SimionRun:
         ]
         for key, value in self.args.items():
             cmd += ["--adjustable", f"{key}={value}"]
+
+        cmd += [str(self.iob_file)]
+
         return cmd
 
 
@@ -85,7 +95,7 @@ def find_simion() -> pathlib.Path:
         return pathlib.Path(simion_path)
 
     possible_paths = [
-        pathlib.Path("C:/Program Files (x86)/SIMION-2024/simion.exe"),
+        pathlib.Path("C:/Program Files/SIMION-2024/simion.exe"),
     ]
     for path in possible_paths:
         if path.exists():
@@ -95,3 +105,11 @@ def find_simion() -> pathlib.Path:
         "Simion installation not found. Make sure it is installed and in your PATH. For more information read README.md"
     )
     sys.exit(1)
+
+def handle_stop_signal(signum, frame):
+    logger.info("Received stop signal, terminating runs...")
+    stop_event.set()
+
+def install_signal_handlers():
+    signal.signal(signal.SIGINT, handle_stop_signal)
+    signal.signal(signal.SIGTERM, handle_stop_signal)

@@ -1,9 +1,11 @@
 import argparse
 import logging
 import pathlib
+import sys
 import coloredlogs  # type: ignore
 
 from simionrunner import simion
+from simionrunner.runner import Runner
 
 logger = logging.getLogger(__name__)
 
@@ -24,19 +26,19 @@ def parse_args():
     parser.add_argument(
         "-s",
         "--sweep",
+        dest="sweeps",
         nargs=4,
         metavar=("PARAM", "START", "END", "STEP"),
         help="Sweep adjustable PARAM from START to END with STEP",
-        type=(str, float, float, float),
         action="append",
     )
     parser.add_argument(
-        "-v",
-        "--value",
+        "-p",
+        "--param",
+        dest="params",
         nargs=2,
         metavar=("PARAM", "VALUE"),
         help="Set adjustable PARAM to constant VALUE",
-        type=(str, float),
         action="append",
     )
     parser.add_argument(
@@ -52,12 +54,39 @@ def parse_args():
         action="store_true",
         help="Generate 3D plots. First swept parameter is used for X-axis and second for Y-axis",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
 
+    for sweep in args.sweeps or []:
+        try:
+            sweep[1] = float(sweep[1])
+            sweep[2] = float(sweep[2])
+            sweep[3] = float(sweep[3])
+        except ValueError:
+            logger.error("Sweep START, END, and STEP must be numbers")
+            sys.exit(1)
+
+    for param in args.params or []:
+        try:
+            param[1] = float(param[1])
+        except ValueError:
+            logger.error("Parameter VALUE must be a number")
+            sys.exit(1)
+
+    if args.iob is None:
+        args.iob = find_iob()
+
+    return args
+
+def find_iob() -> pathlib.Path:
+    current_dir = pathlib.Path.cwd()
+    for file in current_dir.iterdir():
+        if file.suffix == ".iob":
+            return file
+    logger.error("No .iob file found in the current directory and none was provided.")
+    sys.exit(1)
 
 def setup_logging(log_level):
     coloredlogs.install(level=log_level, fmt="%(levelname)s: %(message)s")
-
 
 def main():
     args = parse_args()
@@ -66,11 +95,13 @@ def main():
         log_level = logging.DEBUG
     setup_logging(log_level)
 
+    runner = Runner(args)
+    runner.generate_parameter_space()
+    runner.run()
+
     logger.info("SimionRunner started.")
     logger.debug("Debugging enabled.")
 
-    simion_path = simion.find_simion()
-    logger.info(f"Found Simion at: {simion_path}")
 
 
 if __name__ == "__main__":
