@@ -4,8 +4,9 @@ import pathlib
 import sys
 import coloredlogs  # type: ignore
 
-from simionrunner import simion
+from simionrunner.plotter import Plotter
 from simionrunner.runner import Runner
+from simionrunner.data_store import generate_data_store
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +55,12 @@ def parse_args():
         action="store_true",
         help="Generate 3D plots. First swept parameter is used for X-axis and second for Y-axis",
     )
+    parser.add_argument(
+        "-n",
+        "--threads",
+        type=int,
+        help="Number of threads to use for running simulations. Defaults to the number of CPU cores",
+    )
     args = parser.parse_args()
 
     for sweep in args.sweeps or []:
@@ -77,6 +84,7 @@ def parse_args():
 
     return args
 
+
 def find_iob() -> pathlib.Path:
     current_dir = pathlib.Path.cwd()
     for file in current_dir.iterdir():
@@ -85,8 +93,12 @@ def find_iob() -> pathlib.Path:
     logger.error("No .iob file found in the current directory and none was provided.")
     sys.exit(1)
 
+
 def setup_logging(log_level):
+    for l in ("findfont", "matplotlib"):
+        logging.getLogger(l).setLevel(logging.CRITICAL)
     coloredlogs.install(level=log_level, fmt="%(levelname)s: %(message)s")
+
 
 def main():
     args = parse_args()
@@ -95,13 +107,19 @@ def main():
         log_level = logging.DEBUG
     setup_logging(log_level)
 
-    runner = Runner(args)
-    runner.generate_parameter_space()
-    runner.run()
-
     logger.info("SimionRunner started.")
     logger.debug("Debugging enabled.")
 
+    data_store = generate_data_store(args)
+    plotter = Plotter(args, data_store)
+    runner = Runner(args)
+    runner.queue_up_runs(data_store)
+
+    def update(index, result):
+        data_store.update(index, result)
+        plotter.update(index)
+
+    runner.run(callback=update)
 
 
 if __name__ == "__main__":

@@ -33,7 +33,6 @@ class SimionRun:
         self.args = args
         self.iob_file = iob_file
 
-
     def run(self) -> int | None:
         cmd = self.prepare_command()
         logger.debug(f"Running command: {' '.join(cmd)}")
@@ -44,22 +43,35 @@ class SimionRun:
             stderr=subprocess.PIPE,
             text=True,
         )
+        # Wait for the process to complete or for a stop event
         while process.poll() is None and not stop_event.wait(0.1):
             continue
 
+        # Kill the process if a stop event was set
+        if stop_event.is_set():
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+            return None
+
+        # Check if process was successful
         if process.returncode != 0:
             logger.warning(f"Simion exited with code {process.returncode}")
             if process.stderr:
                 logger.warning(f"Simion error output: {process.stderr.read()}")
+                logger.warning(f"Simion standard output: {process.stdout.read()}")
             return None
 
-        if process.stdout:
-            output = process.stdout.read()
-            logger.debug(f"Simion output: {output}")
-            return self.parse_output(output)
+        # Check if there is any output
+        if not process.stdout:
+            logger.warning("No output from Simion")
+            return None
 
-        logger.warning("No output from Simion")
-        return None
+        output = process.stdout.read()
+        logger.debug(f"Simion output: {output}")
+        return self.parse_output(output)
 
     def parse_output(self, output: str) -> int | None:
         for line in output.splitlines():
@@ -79,7 +91,7 @@ class SimionRun:
             "--noprompt",
             "fly",
             "--retain-trajectories=0",
-            f"--quality={self.quality}",
+            f"--trajectory-quality={self.quality}",
         ]
         for key, value in self.args.items():
             cmd += ["--adjustable", f"{key}={value}"]
@@ -106,9 +118,11 @@ def find_simion() -> pathlib.Path:
     )
     sys.exit(1)
 
-def handle_stop_signal(signum, frame):
+
+def handle_stop_signal(*_):
     logger.info("Received stop signal, terminating runs...")
     stop_event.set()
+
 
 def install_signal_handlers():
     signal.signal(signal.SIGINT, handle_stop_signal)
