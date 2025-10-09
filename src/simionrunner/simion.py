@@ -61,6 +61,7 @@ class SimionRun:
             logger.warning(f"Simion exited with code {process.returncode}")
             if process.stderr:
                 logger.warning(f"Simion error output: {process.stderr.read()}")
+            if process.stdout:
                 logger.warning(f"Simion standard output: {process.stdout.read()}")
             return None
 

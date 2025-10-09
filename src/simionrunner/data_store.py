@@ -1,3 +1,4 @@
+import pathlib
 import numpy as np
 import numpy.ma as ma
 import logging
@@ -29,6 +30,36 @@ class DataStore:
                 f"Index {index} out of bounds for results with shape {self.results.shape}"
             )
 
+    def save(self, output: pathlib.Path):
+        output.mkdir(parents=True, exist_ok=True)
+        np.savez(
+            output / "data.npz",
+            names=self.names,
+            params=self.params,
+            results=self.results,
+        )
+        logger.info(f"Data saved to {output / 'data.npz'}")
+
+        for index in np.ndindex(self.results.shape[1:][::-1]):
+            index = index[::-1]
+            param_str = "_".join(
+                f"{name}={self.params[0, *index, i+1]}"
+                for i, name in enumerate(self.names[1:])
+            )
+            filename = output / f"result_{param_str}.csv"
+
+            data = np.hstack(
+                (self.params[:, *index], np.transpose([self.results[:, *index]]))
+            )
+            np.savetxt(
+                filename,
+                data,
+                delimiter=",",
+                header=",".join(list(self.names + ["output"])),
+                comments="",
+            )
+            logger.debug(f"Result for index {index} saved to {filename}")
+
 
 def generate_data_store(args) -> DataStore:
     names, sweeps = [], []
@@ -54,7 +85,9 @@ def generate_data_store(args) -> DataStore:
 
     results = ma.masked_all(list(map(len, sweeps)), dtype=int)
 
-    print(params)
-    print(names)
-
-    return DataStore(names=list(names), params=params, sweeps=sweeps, results=results)
+    return DataStore(
+        names=list(names),
+        params=params,
+        sweeps=sweeps,
+        results=results,
+    )

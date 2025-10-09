@@ -44,7 +44,9 @@ class Runner:
             threads.append(threading.Thread(target=self.worker))
         for thread in threads:
             thread.start()
-        while any(thread.is_alive() for thread in threads) and not stop_event.is_set():
+        while (
+            any(thread.is_alive() for thread in threads) and not stop_event.is_set()
+        ) or not self.results_queue.empty():
             if not self.results_queue.empty():
                 index, result = self.results_queue.get()
                 if callback:
@@ -56,9 +58,9 @@ class Runner:
     def worker(self):
         while not self.runs_queue.empty() and not stop_event.is_set():
             index, run = self.runs_queue.get()
-            logger.info(f"Starting run {index}")
+            logger.debug(f"Starting run {index}")
             result = run.run()
-            logger.info(f"Run {index} completed with result: {result}")
+            logger.debug(f"Run {index} completed with result: {result}")
             self.results_queue.put((index, result))
 
 

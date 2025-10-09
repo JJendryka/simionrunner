@@ -42,8 +42,10 @@ def parse_args():
         help="Set adjustable PARAM to constant VALUE",
         action="append",
     )
+    parser.add_argument("output", type=pathlib.Path, help="Output folder path")
+
     parser.add_argument(
-        "iob", type=pathlib.Path, help=".iob file path", nargs="?", metavar="IOB"
+        "--iob", type=pathlib.Path, help=".iob file path", nargs="?", metavar="IOB"
     )
     parser.add_argument(
         "--plot_2d",
@@ -111,15 +113,24 @@ def main():
     logger.debug("Debugging enabled.")
 
     data_store = generate_data_store(args)
-    plotter = Plotter(args, data_store)
+
+    plotter = None
+    if args.plot_2d and len(data_store.sweeps) > 0:
+        plotter = Plotter(args, data_store)
+    if args.plot_3d and len(data_store.sweeps) > 1:
+        plotter = Plotter(args, data_store, is_3d=True)
+
     runner = Runner(args)
     runner.queue_up_runs(data_store)
 
     def update(index, result):
         data_store.update(index, result)
-        plotter.update(index)
+        if plotter is not None:
+            plotter.update()
 
     runner.run(callback=update)
+
+    data_store.save(args.output)
 
 
 if __name__ == "__main__":
